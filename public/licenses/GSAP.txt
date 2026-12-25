@@ -1,0 +1,4 @@
+GSAP and ScrollTrigger
+Copyright GreenSock, Inc.
+Distributed under the GSAP Standard License.
+https://gsap.com/standard-license

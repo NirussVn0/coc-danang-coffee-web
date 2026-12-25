@@ -1,0 +1,15 @@
+node_modules/
+dist/
+artifacts/
+/models/
+/COC.html
+*.bundle
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+# Obsolete render sheets from the two-drink edition
+/public/motion/*-black-*.webp
+/public/motion/*-milk-[5-9].webp
+/public/stills/*-brew.webp

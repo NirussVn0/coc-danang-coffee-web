@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fff2d8" />
+    <title>CÓC — Cà phê vỉa hè Đà Nẵng</title>
+    <meta name="author" content="NirussVn0" />
+    <meta
+      name="description"
+      content="Ghé xe cà phê Cóc bên sông Hàn. Chọn một ly, đợi phin nhỏ giọt và ngắm Đà Nẵng thức giấc."
+    />
+    <link rel="icon" href="./frog.svg" />
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 28 28"><path d="M4 14H24M15 5L24 14L15 23" /></symbol>
+      <symbol id="sun" viewBox="0 0 42 32">
+        <path
+          d="M3 21H39M10 26H32M17 31H25M11 21A10 10 0 0 1 31 21M21 1V6M7 7L10.5 10.5M1 15L5 16M35 7L31.5 10.5M41 15L37 16"
+        />
+      </symbol>
+    </svg>
+    <main id="journey">
+      <div class="stage" id="stage">
+        <p class="sr">
+          Trải nghiệm bốn chương bên sông Hàn. Dùng phím mũi tên trái, phải hoặc mục lục để chuyển
+          chương. Chọn món, ráp phin, chờ cà phê nhỏ giọt rồi khuấy ly bên cầu Rồng.
+        </p>
+        <div id="scenery" aria-hidden="true"></div>
+        <div id="base-shadow"></div>
+        <div id="poster" aria-hidden="true"></div>
+        <canvas id="world" aria-hidden="true"></canvas>
+        <div id="paper" aria-hidden="true"></div>
+        <div id="hint" aria-hidden="true" hidden></div>
+        <div id="toast" role="status"></div>
+        <button id="rotate" hidden>
+          <svg class="icon" viewBox="0 0 28 28">
+            <path d="M9 11 14 7 9 3M14 7C-3 7-3 21 14 21S31 8 20 8" /></svg
+          >Xoay cảnh
+        </button>
+        <header>
+          <a href="#ghe-quan" class="brand" aria-label="Cóc, về đầu trang"
+            ><img src="./frog.svg" alt="" /><img src="./coc.svg" alt="CÓC"
+          /></a>
+          <div class="utility">
+            <button
+              id="pause"
+              aria-label="Tạm dừng chuyển động"
+              title="Tạm dừng chuyển động"
+              aria-pressed="false"
+            >
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M8 5v14M16 5v14" />
+                <path d="M7 4v16l12-8Z" />
+              </svg>
+            </button>
+            <button id="sound" aria-pressed="false" aria-label="Âm thanh">
+              <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span
+              ><span class="sound-title">Âm thanh</span>
+            </button>
+            <button id="index" aria-haspopup="dialog" aria-controls="map" aria-label="Mục lục">
+              <span>Mục lục</span><span class="hamburger" aria-hidden="true"></span>
+            </button>
+          </div>
+        </header>
+        <section class="act intro" id="intro">
+          <div class="location"><b>✦</b> Đà Nẵng, Việt Nam <b>✦</b></div>
+          <h1><img src="./coc.svg" alt="CÓC" /><span>Cà phê vỉa hè</span></h1>
+          <a class="go" href="#goi-mon"
+            ><svg class="icon"><use href="#arrow" /></svg>Cuộn để khám phá</a
+          >
+        </section>
+        <section class="act" id="order" hidden>
+          <h2>Bữa ni uống chi?</h2>
+          <div class="menu" role="group" aria-label="Chọn cà phê">
+            <button data-drink="den">Đen đá</button>
+            <button data-drink="sua">Sữa đá</button>
+            <button data-drink="bac">Bạc xỉu</button>
+            <button data-drink="muoi">Cà phê muối</button>
+          </div>
+          <div aria-live="polite">
+            <p id="remember"></p>
+            <p id="recipe"></p>
+          </div>
+          <div class="extras" role="group" aria-label="Tùy chọn thêm">
+            <button id="less" aria-pressed="false">Ít đá</button>
+            <button id="extra" aria-pressed="false">Thêm kem</button>
+          </div>
+          <a href="#doi-phin" class="go"
+            >Tự tay pha <svg class="icon"><use href="#arrow" /></svg
+          ></a>
+        </section>
+        <section class="act" id="brew" hidden>
+          <h2 id="instruction"></h2>
+          <p id="guide" aria-live="polite"></p>
+          <div id="parts" role="group" aria-label="Các bước pha cà phê">
+            <button>
+              <svg viewBox="0 0 80 64">
+                <path d="M5 32q4 15 35 15t35-15" />
+                <ellipse cx="40" cy="32" rx="35" ry="10" />
+                <ellipse cx="40" cy="32" rx="23" ry="6" /></svg
+              >Đĩa lọc
+            </button>
+            <button>
+              <svg viewBox="0 0 80 64">
+                <path d="M60 21h10q10 0 4 18H62M11 14l4 36q20 10 44 0l4-36Z" />
+                <ellipse cx="37" cy="14" rx="26" ry="7" />
+                <path d="M15 44q20 10 44 0" /></svg
+              >Thân phin
+            </button>
+            <button>
+              <svg viewBox="0 0 80 64">
+                <path d="M28 28Q20 4 48 5T68 31M29 29 7 21l18 27q0 10 24 10t24-10l-7-19Z" />
+                <ellipse cx="48" cy="28" rx="19" ry="5" />
+                <path d="M47 19v6M5 35q-7 12 0 12t0-12Z" /></svg
+              >Nước sôi
+            </button>
+            <button>
+              <svg viewBox="0 0 80 64">
+                <path d="M6 39q1-13 34-13t34 13" />
+                <ellipse cx="40" cy="39" rx="35" ry="9" />
+                <path d="M34 28V18h12v10q-6 4-12 0Z" />
+                <ellipse cx="40" cy="18" rx="6" ry="3" /></svg
+              >Nắp phin
+            </button>
+          </div>
+          <a href="#ngoi-choi" id="serve" class="go" hidden
+            >Thưởng thức <svg class="icon"><use href="#arrow" /></svg
+          ></a>
+        </section>
+        <section class="act" id="taste" hidden>
+          <h2><span id="flavor">Sữa đá</span> <br />của bạn.</h2>
+          <p id="note" aria-live="polite">Khuấy một vòng cho sữa tan đều.</p>
+          <p id="custom"></p>
+          <div class="choices">
+            <button id="stir">Khuấy ly</button>
+            <a href="#goi-mon">Đổi món</a>
+          </div>
+          <button id="view-river" class="go" aria-pressed="false">
+            <svg class="icon"><use href="#sun" /></svg><span>Ngắm cầu Rồng</span>
+          </button>
+          <a class="go replay" href="#ghe-quan"
+            >Về đầu phố <svg class="icon up"><use href="#arrow" /></svg
+          ></a>
+        </section>
+        <button id="dragon" hidden>Rồng phun lửa</button>
+        <footer>
+          <div class="time">
+            <button
+              id="sunlight"
+              aria-label="Đổi màu trời"
+              title="Đổi màu trời"
+              aria-pressed="false"
+            >
+              <svg class="icon"><use href="#sun" /></svg><time>05:30</time></button
+            ><span class="divider"></span><span id="chapter" aria-live="polite">Ghé quán</span>
+          </div>
+          <nav aria-label="Hành trình">
+            <span id="current">01</span>
+            <div class="rail">
+              <a href="#ghe-quan" aria-label="Ghé quán"></a
+              ><a href="#goi-mon" aria-label="Gọi món"></a>
+              <a href="#doi-phin" aria-label="Pha phin"></a
+              ><a href="#ngoi-choi" aria-label="Ngồi chơi"></a>
+            </div>
+            <span>04</span>
+            <button aria-label="Chương trước" id="prev">
+              <svg class="icon"><use href="#arrow" /></svg>
+            </button>
+            <button aria-label="Chương sau" id="next">
+              <svg class="icon"><use href="#arrow" /></svg>
+            </button>
+          </nav>
+        </footer>
+      </div>
+    </main>
+    <dialog id="map" aria-labelledby="contents">
+      <div class="map-head">
+        <h2 id="contents">Mục lục</h2>
+        <button id="close" aria-label="Đóng mục lục">×</button>
+      </div>
+      <a href="#ghe-quan"><small>01</small> Ghé quán</a>
+      <a href="#goi-mon"><small>02</small> Gọi món</a>
+      <a href="#doi-phin"><small>03</small> Pha phin</a>
+      <a href="#ngoi-choi"><small>04</small> Ngồi chơi</a>
+      <p>
+        Creator ·
+        <a
+          class="creator"
+          href="https://github.com/nirussvn0"
+          target="_blank"
+          rel="noopener noreferrer"
+          >NirussVn0</a
+        >
+      </p>
+    </dialog>
+    <noscript>Hãy bật JavaScript để khám phá xe cà phê Cóc.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
