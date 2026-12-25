@@ -5,14 +5,14 @@ import { lightScene } from './lights'
 import { makeShop } from './cart'
 import { frame } from './camera'
 import { group } from './primitives'
-import { setCoffee } from './drinks'
+import type { Drink } from '../menu'
 
 export interface View {
   progress: number
   dx: number
   dy: number
   seconds: number
-  milk: boolean
+  drink: Drink
   mix: number
   swirl: number
   reduced: boolean
@@ -21,7 +21,6 @@ export interface View {
   cream?: number
   lessIce?: boolean
   river?: boolean
-  latte?: boolean
 }
 
 export async function createWorld(canvas: HTMLCanvasElement) {
@@ -46,11 +45,13 @@ export async function createWorld(canvas: HTMLCanvasElement) {
     document.fonts.load('400 28px Lobster', 'Cà phê Đen đá Sữa đá'),
   ])
   const shop = group(scene)
-  const { frog } = makeShop(shop, logo)
-  const { menu, seat } = street(shop)
+  const { frog, drinks: counterCup } = makeShop(shop, logo)
+  const { menu, seat, coffee: tableCup } = street(shop)
   const brew = brewScene(scene, logo)
   const raycaster = new T.Raycaster()
   renderer.shadowMap.autoUpdate = false
+  await renderer.compileAsync(scene, camera)
+  let lastDrink: Drink | undefined, lastCream: number | undefined
   let width = 1,
     height = 1,
     ratio = 1,
@@ -65,7 +66,7 @@ export async function createWorld(canvas: HTMLCanvasElement) {
     renderer.setDrawingBufferSize(w, h, ratio)
   }
   function render(view: View, fast = false) {
-    const { progress: t, seconds, milk, mix, swirl, reduced, dx, dy } = view
+    const { progress: t, seconds, drink, mix, swirl, reduced, dx, dy, cream = 0 } = view
     const next = fast
       ? Math.min(maxRatio, Math.sqrt((software ? 230000 : 1360000) / (width * height)))
       : maxRatio
@@ -73,15 +74,15 @@ export async function createWorld(canvas: HTMLCanvasElement) {
       ratio = next
       renderer.setDrawingBufferSize(width, height, ratio)
     }
-    frame(camera, t, width, height, dx + (view.angle ?? 0), dy, view.river)
+    const assembly = view.assembly ?? 5
+    frame(camera, t, width, height, dx + (view.angle ?? 0), dy, view.river, assembly === 5)
     const pull = T.MathUtils.smoothstep(t, 0, 0.22)
     seat.position.set(0.932 + 0.44 * pull, 0, 2.154 + 0.259 * pull)
     seat.rotation.y = 0.27 - 0.55 * pull
-    const assembly = view.assembly ?? 5
     brew.update(
       t,
       seconds,
-      milk,
+      drink,
       mix,
       swirl,
       reduced,
@@ -89,12 +90,16 @@ export async function createWorld(canvas: HTMLCanvasElement) {
       view.cream,
       view.lessIce,
       view.river,
-      view.latte,
     )
-    shop.visible = t < 0.453 || (brew.lid.visible && (width <= height || t < 0.691 || t > 0.831))
+    shop.visible = t < 0.453 || (brew.lid.visible && brew.lid.position.y < 14)
     shop.position.y = t < 0.453 ? 0 : brew.lid.position.y
     frog.update(seconds, t, dx, dy, reduced, !software && t < 0.42)
-    setCoffee(milk)
+    if (lastDrink !== drink || lastCream !== cream) {
+      counterCup(drink, cream)
+      tableCup(drink, cream)
+      lastDrink = drink
+      lastCream = cream
+    }
     // Refresh the street shadow when the street returns on top of the lid.
     const step = Math.round(5 * pull) + (t >= 0.453 ? 6 : 0)
     if (!shop.visible) shadow = -1

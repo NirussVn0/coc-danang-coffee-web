@@ -7,6 +7,7 @@ export const drinks = [
     color: '#481e10',
     base: '#361406',
     layer: 0,
+    shot: 'black',
   },
   {
     id: 'sua',
@@ -16,6 +17,7 @@ export const drinks = [
     color: '#934425',
     base: '#ffda91',
     layer: 14,
+    shot: 'milk',
   },
   {
     id: 'bac',
@@ -25,6 +27,7 @@ export const drinks = [
     color: '#b76632',
     base: '#fff0c3',
     layer: 39,
+    shot: 'latte',
   },
   {
     id: 'muoi',
@@ -34,8 +37,10 @@ export const drinks = [
     color: '#713417',
     base: '#f0ad62',
     layer: 9,
+    shot: 'salt',
   },
 ]
+export type Drink = (typeof drinks)[number]
 
 // Layered enamel-print glasses, using only the menu's own palette.
 export function illustration(drink: (typeof drinks)[number]) {

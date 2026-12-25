@@ -235,6 +235,14 @@ try {
   assert.equal(await page.evaluate(() => window.journeyStats().assembly), 0)
   await page.click('#sound')
   await brew(page, true)
+  // Halfway through lifting the phin, reversing must retrace the same camera path.
+  for (const t of [0.71, 0.85, 0.72, 0.595]) {
+    await jump(page, t)
+    const camera = await page.evaluate(() => window.journeyStats().cameraProgress)
+    assert.ok(Math.abs(camera - t) < 0.001, `Camera jumped from ${t} to ${camera}`)
+    if (t === 0.71) await capture(page, '1440-lift', 2)
+  }
+  pass('Reversible phin lift and glass reveal')
   await page.keyboard.press('ArrowRight')
   await settle(page, 1)
   await capture(page, '1440-black', 3)
@@ -242,9 +250,20 @@ try {
   assert.equal(await page.innerText('#custom'), 'Ít đá · Thêm kem')
   await page.click('#view-river')
   await page.click('#dragon')
-  await page.waitForSelector('#scenery.firing')
+  await page.waitForFunction(
+    () => Number(getComputedStyle(document.querySelector('.flame')).opacity) > 0.8,
+  )
+  const flame = await page.locator('.flame').boundingBox()
+  const jaw = await page.locator('.flame + path').boundingBox()
+  assert.ok(flame.x > 0 && flame.x + flame.width >= jaw.x && flame.y + flame.height > jaw.y)
   await capture(page, '1440-river', 3)
+  await page.waitForSelector('#scenery.firing', { state: 'detached' })
+  await page.click('#dragon')
+  await page.waitForFunction(
+    () => Number(getComputedStyle(document.querySelector('.flame')).opacity) > 0.8,
+  )
   await page.click('#view-river')
+  assert.equal(await page.locator('.flame').evaluate((el) => getComputedStyle(el).opacity), '0')
   pass('Four recipes, extras, brew gate, manual assembly and bridge')
   pass('Black order, timeline, next button and keyboard')
   await page.reload({ waitUntil: 'networkidle' })
@@ -330,13 +349,21 @@ try {
   await phone.tap('#map a[href="#ngoi-choi"]')
   await phone.emulateMedia({ reducedMotion: 'reduce' })
   await settle(phone, 0.595)
+  const brewScroll = await phone.evaluate(() => scrollY)
   await brew(phone)
+  assert.equal(await phone.evaluate(() => scrollY), brewScroll, 'Assembly keeps chapter position')
   await phone.tap('#serve')
   await settle(phone, 1)
   await phone.tap('#stir')
   await phone.waitForSelector('#stir:text("Khuấy nữa")')
   await phone.tap('#view-river')
+  await phone.tap('#dragon')
+  await phone.waitForFunction(() => Number(getComputedStyle(document.querySelector('.flame')).opacity) > 0.8)
+  const mobileFire = await phone.locator('.flame').boundingBox()
+  assert.ok(mobileFire.x > 0 && mobileFire.width > 30, 'Fire must stay visible on the left bank')
   await capture(phone, 'phone-river', 3)
+  await phone.tap('#view-river')
+  assert.equal(await phone.locator('.flame').evaluate((el) => getComputedStyle(el).opacity), '0')
   pass('Mobile viewport, touch scroll, taps, chapter selection and stir')
   await phone.close()
   const fallback = await browser.newPage({ viewport: { width: 1280, height: 780 } })
@@ -356,6 +383,19 @@ try {
   await fallback.waitForSelector('#stage[data-ready=fallback]')
   await fallback.click('#intro .go')
   await fallback.waitForSelector('#order:not([hidden])')
+  for (const [id, flavor] of Object.entries({
+    den: 'black',
+    bac: 'latte',
+    muoi: 'salt',
+    sua: 'milk',
+  })) {
+    await fallback.click(`[data-drink=${id}]`)
+    assert.ok(
+      await fallback
+        .locator('#poster')
+        .evaluate((el, name) => el.style.backgroundImage.includes(`order-${name}.webp`), flavor),
+    )
+  }
   await fallback.click('[data-drink=den]')
   await fallback.keyboard.press('End')
   await fallback.emulateMedia({ reducedMotion: 'reduce' })
@@ -365,6 +405,11 @@ try {
     getComputedStyle(document.querySelector('#poster')).backgroundImage.includes('wide-black'),
   )
   await fallback.waitForTimeout(440)
+  await fallback.click('#view-river')
+  assert.match(
+    await fallback.locator('#poster').evaluate((el) => el.style.backgroundImage),
+    /river-black\.webp/,
+  )
   await fallback.screenshot({ path: output + '/fallback.jpg', quality: 92 })
   pass('No WebGL and no storage')
   assert.deepEqual(errors, [])

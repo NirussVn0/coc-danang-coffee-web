@@ -14,6 +14,7 @@ try {
   await page.routeWebSocket('**/*', () => {})
   await page.goto(process.env.COC_URL || 'http://localhost:5173/', { waitUntil: 'networkidle' })
   await page.evaluate(async () => {
+    window.drink = (await import('/src/menu.ts')).drinks[1]
     const { createWorld } = await import('/src/world/index.ts')
     window.shot = document.createElement('canvas')
     window.atlas = document.createElement('canvas')
@@ -47,7 +48,7 @@ try {
             dx: 0,
             dy: 0,
             seconds: 0,
-            milk: true,
+            drink: window.drink,
             reduced: true,
             swirl: 0,
             mix: 0,

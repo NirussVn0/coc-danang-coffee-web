@@ -5,7 +5,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeShop } from '../src/world/cart'
 import { street } from '../src/world/street'
 import { brewScene } from '../src/world/phin'
-import { setCoffee } from '../src/world/drinks'
+import { drinks } from '../src/menu'
 
 // Offline only. GLB stores a still pose with portable PBR alternatives for the GLSL materials.
 export async function model(variant: 'street' | 'phin') {
@@ -20,19 +20,20 @@ export async function model(variant: 'street' | 'phin') {
     document.fonts.load('400 28px Lobster', 'Cà phê Đen đá Sữa đá'),
   ])
   scene.add(cart)
-  const { frog } = makeShop(cart, logo)
+  const { frog, drinks: counterCup } = makeShop(cart, logo)
   frog.body.name = 'Cóc'
   frog.head.name = 'Đầu'
   frog.update(0, 0, 0, 0, true, false)
-  const { menu, seat } = street(cart)
+  const { menu, seat, coffee: tableCup } = street(cart)
   menu.name = 'Bảng món'
   seat.name = 'Ghế đẩu'
-  setCoffee(true)
+  counterCup(drinks[1], 0)
+  tableCup(drinks[1], 0)
   if (variant === 'phin') {
     const root = new T.Group()
     root.name = 'Phin và ly'
     scene.add(root)
-    brewScene(root, logo).update(1, 0, true, 1, 0, true)
+    brewScene(root, logo).update(0.595, 0, drinks[1], 1, 0, true)
   }
   const glass = new T.MeshStandardMaterial({
     color: '#fcf6e6',
@@ -55,7 +56,8 @@ export async function model(variant: 'street' | 'phin') {
           : brushed
     }
     if (!node.geometry.index) {
-      if (!indexed.has(node.geometry)) indexed.set(node.geometry, mergeVertices(node.geometry, 1e-5))
+      if (!indexed.has(node.geometry))
+        indexed.set(node.geometry, mergeVertices(node.geometry, 1e-5))
       node.geometry = indexed.get(node.geometry)!
     }
   })

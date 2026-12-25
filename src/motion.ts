@@ -48,8 +48,10 @@ export class MotionCache {
       const image = this.sheets.get(url) ?? new Image()
       if (!image.src) {
         image.decoding = 'async'
-        image.fetchPriority = 'low'
+        image.fetchPriority = i === 0 ? 'high' : 'low'
         image.src = url
+        // Decode outside the scroll callback, before the first drawImage.
+        image.decode().catch(() => next.delete(url))
       }
       next.set(url, image)
     }

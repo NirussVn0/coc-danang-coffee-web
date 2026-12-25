@@ -7,7 +7,7 @@ for (const dir of ['stills', 'motion']) {
   for (const name of await readdir('public/' + dir)) {
     if (!name.endsWith('.webp')) continue
     if (dir === 'motion' && !/-milk-[0-4]\.webp$/.test(name)) continue
-    if (name.endsWith('-brew.webp')) continue
+    if (/^(wide|tall)-(brew|part\d|order|river|mixed)\.webp$/.test(name)) continue
     images['./' + dir + '/' + name] =
       'data:image/webp;base64,' + (await readFile('public/' + dir + '/' + name)).toString('base64')
   }

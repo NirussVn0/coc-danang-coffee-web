@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Drink } from '../menu'
 import {
   draw,
   ball,
@@ -223,6 +224,7 @@ export function brewScene(root: Parent, word: HTMLImageElement) {
   const grounds = cyl(phin, '#4e2b19', 2.82, 0.06, 0, -0.293, 0, 2.82, 64)
   const water = cyl(phin, '#bd7339', 2.77, 0.07, 0, -0.24, 0, 2.77, 64)
   const { badge, side, mark } = tumbler(cup, word)
+  let lastRecipe: Drink | undefined
   const shader = liquid()
   const drink = mesh(cup, new T.CylinderGeometry(3.094, 2.635, 5.474, 80), shader, 0, -9.395, 0)
   drink.castShadow = false
@@ -341,7 +343,7 @@ export function brewScene(root: Parent, word: HTMLImageElement) {
   function update(
     t: number,
     clock: number,
-    milk: boolean,
+    recipe: Drink,
     mix: number,
     swirl: number,
     reduced: boolean,
@@ -349,7 +351,6 @@ export function brewScene(root: Parent, word: HTMLImageElement) {
     cream = 0,
     lessIce = false,
     river = false,
-    latte = false,
   ) {
     p.visible = t > 0.39
     if (!p.visible) return
@@ -357,15 +358,19 @@ export function brewScene(root: Parent, word: HTMLImageElement) {
     const assembled = t >= 0.453
     const lift = (step: number) => 2.7 * (1 - smoothstep(assembly, step - 1, step))
     // Show the first loose piece above the rim, not a preassembled filter.
-    plate.visible = assembled && !river
-    plate.position.y = lift(1)
-    phin.visible = assembled && assembly > 1 && !river
-    phin.position.y = lift(2)
+    // The lid, cart, chamber and saucer lift together, continuously reversible on scroll.
+    const removal = assembly === 5 ? smoothstep(t, 0.595, 0.94) : 0
+    const raised = 30 * removal
+    const onGlass = assembled && !river && removal < 1
+    plate.visible = onGlass
+    plate.position.y = lift(1) + raised
+    phin.visible = onGlass && assembly > 1
+    phin.position.y = lift(2) + raised
     grounds.visible = assembly < 4
     water.visible = assembly > 2.3 && assembly < 4
     water.scale.setScalar(smoothstep(assembly, 2.3, 2.9))
-    lid.visible = assembled && assembly > 3 && !river
-    lid.position.y = lift(4)
+    lid.visible = onGlass && assembly > 3
+    lid.position.y = lift(4) + raised
     const pour = smoothstep(assembly, 2, 2.32) - smoothstep(assembly, 2.76, 3)
     pot.visible = pour > 0
     stream.visible = pour > 0.68
@@ -384,7 +389,8 @@ export function brewScene(root: Parent, word: HTMLImageElement) {
     cup.visible = assembled
     if (!cup.visible) return
     const fill = clamp(assembly - 4, 0, 1)
-    const level = (latte ? 0.62 : milk ? 0.23 : 0.02) * (1 - fill) + fill
+    const layer = recipe.layer / 54
+    const level = Math.max(0.02, layer) * (1 - fill) + fill
     drink.scale.y = level
     drink.position.y = -12.132 + 2.737 * level
     ice.position.y = -5.474 * (1 - level)
@@ -429,7 +435,12 @@ export function brewScene(root: Parent, word: HTMLImageElement) {
     })
     const u = shader.uniforms
     u.time.value = phase
-    u.milk.value = latte ? 2 : Number(milk)
+    if (lastRecipe !== recipe) {
+      u.roast.value.set(recipe.color)
+      u.baseColor.value.set(recipe.base)
+      u.layer.value = layer
+      lastRecipe = recipe
+    }
     u.fill.value = fill
     u.mixAmount.value = mix
     u.spin.value = swirl

@@ -30,7 +30,7 @@ export function glassWall() {
     float traces=.45*exp(-600.*pow(abs(a+.738),2.))+.67*exp(-4020.*pow(abs(a+.811),2.))+.3*exp(-720.*pow(abs(a-.69),2.));
     traces*=.6+.38*sin(p.y*1.09+.5);
     vec3 color=mix(vec3(.21,.108,.063),vec3(.99,.918,.705),smoothstep(0.,.16,facing));
-    gl_FragColor=vec4(color,clamp(.155+traces+fresnel*.95,0.,.95));
+    gl_FragColor=vec4(color,clamp(.052+traces+fresnel*.95,0.,.95));
   ` + output,
   })
 }
@@ -38,7 +38,9 @@ export function liquid() {
   return new T.ShaderMaterial({
     uniforms: {
       time: { value: 0 },
-      milk: { value: 1 },
+      roast: { value: new T.Color() },
+      baseColor: { value: new T.Color() },
+      layer: { value: 0 },
       fill: { value: 1 },
       mixAmount: { value: 0 },
       spin: { value: 0 },
@@ -47,7 +49,8 @@ export function liquid() {
     fragmentShader:
       `
    varying vec3 n,v,p;
-   uniform float time, milk, fill, mixAmount, spin;
+   uniform float time, layer, fill, mixAmount, spin;
+   uniform vec3 roast, baseColor;
    void main(){
     vec3 N=normalize(n);
     float facing=max(0.,dot(N,normalize(v)));
@@ -56,13 +59,13 @@ export function liquid() {
     float a=u+sin(p.y*2.9+time*.71)+p.y*spin*4.5;
     float veins=.43*sin(a+time*.54)+.32*cos(a*2.+y*1.6)+.093*sin(8.*a);
     float h=y+veins*(.24+mixAmount*1.5)+.13*sin(y*4.+a*2.);
-    float base=mix(6.8, milk > 1.5 ? 3.6 : 1., fill);
-    float cream=1.-smoothstep(base-.29,base+.31+mixAmount*2.5,h);
+    float base=mix(6.8,5.474*layer,fill);
+    float cream=layer>0. ? 1.-smoothstep(base-.29,base+.31+mixAmount*2.5,h) : 0.;
     float edge=pow(1.-facing,2.);
-    vec3 roast=mix(vec3(.047,.008,.001),vec3(.371,.076,.008),edge+.33*smoothstep(2.,5.46,y));
-    vec3 coffee=mix(roast,vec3(.89,.517,.194),cream*min(milk,1.));
-    vec3 blended=milk > 1.5 ? vec3(.85,.47,.21) : vec3(.54,.19,.049);
-    coffee=mix(coffee,blended*(1.+veins*.23),mixAmount*min(milk,1.)*.98);
+    vec3 coffee=mix(roast,baseColor,cream);
+    vec3 blended=mix(roast,baseColor,layer);
+    coffee=mix(coffee,blended*(1.+veins*.16),mixAmount);
+    coffee+=roast*(.4*edge+.18*smoothstep(2.,5.46,y));
     coffee+=vec3(.16,.038,.002)*sin(h*1.8+a*2.)*sin(mixAmount*3.14159)*.38;
     coffee*=.83+.29*dot(N,normalize(vec3(-.56,.78,1.)));
     coffee+=vec3(.36,.114,.021)*smoothstep(5.24,5.46,y)*smoothstep(2.72,3.08,length(p.xz));

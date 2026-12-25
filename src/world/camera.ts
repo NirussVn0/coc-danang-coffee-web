@@ -15,17 +15,25 @@ const keys = [
   [0.5, 1.38, -0.52, 0.38, 10.25, 0.68, 0.46, 20, 0.6],
   [0.595, -4.15, -0.19, 0.19, 22.5, 0.688, 0.49, 36, 0.627],
   [0.72, -7.5, 0.14, 0.03, 12.4, 0.7, 0.515, 22, 0.627],
-  [0.8, -6.91, 0.2, 0.28, 8.2, 0.7, 0.56, 16, 0.62],
-  [0.91, -4.11, 0.43, 0.115, 22.75, 0.66, 0.495, 33, 0.626],
-  [1, -4.11, 0.5, 0.12, 22.75, 0.66, 0.495, 33, 0.626],
+  [1, -8.1, 0.5, 0.16, 14.5, 0.67, 0.52, 25, 0.625],
 ]
-export function composition(t: number, w: number, h: number) {
+export function composition(t: number, w: number, h: number, serving = true) {
   let i = 0
   while (i < keys.length - 2 && t > keys[i + 1][0]) i++
-  const a = keys[i],
-    b = keys[i + 1]
+  // During extraction the camera follows the drops; serving orbits straight
+  // from the assembled phin to the glass, without repeating that close-up.
+  const reveal = serving && t >= 0.595
+  const a = reveal ? keys[5] : keys[i]
+  const b = reveal ? keys[7] : keys[i + 1]
   const s = smoothstep(t, a[0], b[0])
-  const [, y, az, el, size, x, top, mSize, mY] = a.map((v, j) => lerp(v, b[j], s))
+  const y = lerp(a[1], b[1], s),
+    az = lerp(a[2], b[2], s),
+    el = lerp(a[3], b[3], s)
+  const size = lerp(a[4], b[4], s),
+    x = lerp(a[5], b[5], s),
+    top = lerp(a[6], b[6], s)
+  const mSize = lerp(a[7], b[7], s),
+    mY = lerp(a[8], b[8], s)
   const portrait = w <= h
   const height = portrait
     ? Math.max(mSize, (Math.min(size * 0.96, 7.93) * h) / w)
@@ -51,9 +59,11 @@ export function frame(
   dx: number,
   dy: number,
   river = false,
+  serving = true,
 ) {
-  const { y, az, el, size, zoom, anchorX, anchorY } = composition(t, w, h)
-  camera.zoom = zoom
+  const { y, az, el, size, zoom, anchorX, anchorY } = composition(t, w, h, serving)
+  // Leave the left bank clear for the dragon, including on narrow phones.
+  camera.zoom = river ? zoom * (w <= h ? 0.78 : 0.88) : zoom
   const dist = size / (2 * Math.tan((camera.fov * Math.PI) / 360))
   const theta = az + dx,
     phi = el + dy
@@ -63,7 +73,7 @@ export function frame(
     dist * Math.cos(theta) * Math.cos(phi),
   )
   camera.lookAt(0, y, 0)
-  const x = river ? (w <= h ? 0.73 : 0.78) : anchorX
+  const x = river ? (w <= h ? 0.64 : 0.75) : anchorX
   const top = river ? (w <= h ? 0.545 : 0.5) : anchorY
   camera.setViewOffset(w, h, (0.5 - x) * w, (0.5 - top) * h, w, h)
 }

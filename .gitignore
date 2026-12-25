@@ -13,3 +13,8 @@ artifacts/
 /public/motion/*-black-*.webp
 /public/motion/*-milk-[5-9].webp
 /public/stills/*-brew.webp
+/public/stills/*-part?.webp
+/public/stills/*-order.webp
+/public/stills/*-river.webp
+/public/stills/wide-mixed.webp
+/public/stills/tall-mixed.webp

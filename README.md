@@ -8,7 +8,7 @@
 
 ## Quick start
 
-**Just visiting?** Open [`COC.html`](COC.html) in your browser. The single file includes the models, fonts, images and sound effects. No server or network connection is needed.
+**Offline edition:** After installing dependencies, run `npm run build:offline` and open `artifacts/COC.html`. This self-contained file runs without a server or network. Generated builds, captures and model exports stay out of Git.
 
 **Working on the site?** Use Node.js 24 or Node.js 22.12+ on the 22.x line. Run these commands **in the folder containing `package.json`**:
 

@@ -23,6 +23,7 @@ export function scenery() {
   river.innerHTML = `<svg viewBox="0 0 1440 860" preserveAspectRatio="none">
  <defs>
    <linearGradient id="reflection" x2="0" y2="1"><stop stop-color="#f5cc94"/><stop offset="1" stop-color="#fff0d3" stop-opacity="0"/></linearGradient>
+   <linearGradient id="ember"><stop stop-color="#e33814"/><stop offset=".55" stop-color="#ff831b"/><stop offset="1" stop-color="#ffda54"/></linearGradient>
    <linearGradient id="sunrise" x2="0" y2="1"><stop stop-color="#ff9854"/><stop offset="1" stop-color="#fed197"/></linearGradient>
    <mask id="coast"><rect width="1440" height="860" fill="white"/><ellipse cx="357" cy="515" rx="301" ry="375" fill="url(#fade)"/></mask>
    <radialGradient id="fade"><stop/><stop offset=".47" stop-opacity=".88"/><stop offset="1" stop-opacity="0"/></radialGradient>
@@ -59,17 +60,23 @@ export function scenery() {
     <path stroke="#117773" stroke-width="6" stroke-dasharray="7 4" d="M172 658h36"/>
   </g>
   <g class="bridge" transform="translate(55 627)" stroke="#cc722b" fill="#cc722b" opacity=".63">
-   <g class="flame" stroke="none">
-     <path fill="#e6431e" d="M60-19Q9-57-28-33L-19-26Q-40-20-50-38Q-54-5-15-7L-20 0Q12 4 60-19Z"/>
-     <path fill="#ffcf48" d="M60-19Q31-31 5-23L12-18L-16-16Q2-6 60-19Z"/>
-   </g>
+   <path fill="none" stroke="#cc722b" stroke-width="4" d="M-200 1H0"/>
    <path d="M0 -1H801v5H0Z"/>
    <path d="M50 0v17h7V3L68 0M272 0l11 4v13h7V0M421 0l11 4v13h7V0M607 0l11 4v13h7V0"/>
-   <path d="M95 -20l-17 4 -24 -19 9 -2 -6 -10 18 9 1 -9 9 10 18 -3 -16 10 6 2 -13 2 13 3M85 -20l-30 -2 15 6 -15 2 29 3 6 -3Z"/>
-   <path d="M50 -31Q68 0 87 -11 Q143 -63 211 -35 T349 -13 T501 -38 T681 -4 L741 -14" fill="none" stroke-width="7"/>
+   <path d="M79 -21Q143 -63 211 -35 T349 -13 T501 -38 T681 -4 L741 -14" fill="none" stroke-width="9"/>
    <g stroke-width="2" opacity=".77">${ribs}</g>
-   <path fill="none" stroke="#ffcf67" stroke-width="3" d="M50-31Q68 0 87-11Q143-63 211-35T349-13T501-38T681-4L741-14"/>
-   <circle cx="71" cy="-30" r="2.6" fill="#fff7cf"/>
+   <path fill="none" stroke="#ffcf67" stroke-width="3" d="M79-21Q143-63 211-35T349-13T501-38T681-4L741-14"/>
+   <g transform="translate(55 -29)" stroke-linejoin="round">
+     <g class="flame" stroke="none">
+       <path fill="url(#ember)" d="M3 0C-22-7-30-37-68-33L-56-26Q-90-23-115-53Q-119-29-99-18Q-120-18-132-29Q-118 3-74-5L-84 0Q-46 11-23 4Q-9 1 3 0Z"/>
+       <path fill="#ffe65c" d="M3 0Q-17-3-49-22L-42-13Q-70-19-92-29Q-78-11-61-9L-70-6Q-39 1 3 0Z"/>
+       <path fill="#fff9cb" d="M3 0Q-18-6-35-13L-30-7L-54-8Q-25 0 3 0Z"/>
+       <path fill="#ff9b28" d="M-93-42l-21-17 10 14ZM-128-37l-9-9 2 7ZM-87-35l-6-9 10 9Z"/>
+     </g>
+     <path fill="#ffba37" stroke="#a45220" stroke-width="1.6" d="M30 10L7 9-4 4 12 4 15 1-6-3-10-10-1-9 5-15 15-14 5-27 26-16 36-24 35-14 52-12 37-5 47 0 31 2Z"/>
+     <path d="M1-7L10-8 13-5 4-5ZM21-12L33-10 24-7Z" fill="#703218" stroke="none"/>
+     <circle cx="16" cy="-9" r="3.4" fill="#fff7cf"/><circle cx="15" cy="-9" r="1.7" fill="#4e2a17" stroke="none"/>
+   </g>
    <g class="traffic" stroke="none"><path fill="#13665b" d="M110 -3v-9h23l6 9Z"/><path fill="#fffaeb" d="M116-10h13v4h-13z"/></g>
   </g>
  </g>

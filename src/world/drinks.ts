@@ -1,4 +1,5 @@
 import { MeshPhysicalMaterial, MeshStandardMaterial, DoubleSide } from 'three'
+import type { Drink } from '../menu'
 import {
   ring,
   pi,
@@ -29,14 +30,9 @@ const glass = new MeshPhysicalMaterial({
   side: DoubleSide,
 })
 const shine = paint('#fffbea', 0.2)
-const coffee = '#421404',
-  condensed = '#ffe1a0'
-const icedCoffee = new MeshStandardMaterial({ color: '#95421b', roughness: 0.25 })
-const milkLayer = new MeshStandardMaterial({ color: condensed, roughness: 0.42 })
-export function setCoffee(milk: boolean) {
-  icedCoffee.color.set(milk ? '#95421b' : coffee)
-  milkLayer.color.set(milk ? condensed : coffee)
-}
+const coffee = '#421404'
+const icedCoffee = new MeshStandardMaterial({ roughness: 0.25 })
+const milkLayer = new MeshStandardMaterial({ roughness: 0.42 })
 export function cup(p: Parent, x: number, y: number, z: number, phin = false) {
   const cup = group(p, x, y, z)
   shade(cup, 0, 0, 0, 0.73, 0.65, 0.7)
@@ -52,8 +48,8 @@ export function cup(p: Parent, x: number, y: number, z: number, phin = false) {
   ring(cup, shine, 0.215, 0.012, 0, 0.559)
   ring(cup, metal, 0.17, 0.011, 0, 0.038)
   const liquid = phin ? paint(coffee, 0.21) : icedCoffee
-  cyl(cup, liquid, 0.206, 0.334, 0, 0.296, 0, 0.177)
-  cyl(cup, phin ? coffee : milkLayer, 0.18, 0.093, 0, 0.085, 0, 0.17)
+  const top = cyl(cup, liquid, 0.206, 0.334, 0, 0.296, 0, 0.177)
+  const bottom = cyl(cup, phin ? coffee : milkLayer, 0.18, 0.093, 0, 0.085, 0, 0.17)
   ring(cup, '#dc822e', 0.197, 0.014, 0, 0.456)
   for (let i = 0; i < 13; i++) {
     const a = (2 * pi * i) / 13
@@ -103,7 +99,22 @@ export function cup(p: Parent, x: number, y: number, z: number, phin = false) {
     rod(cup, ivory, 0.021, [0, 0.32, 0], [0.15, 0.838, 0.024])
     rod(cup, red, 0.022, [0.125, 0.755, 0.021], [0.15, 0.838, 0.024])
   }
-  return liquid
+  const foam = phin ? null : cyl(cup, '#fff3d8', 0.208, 0.055, 0, 0.524)
+  if (foam) foam.castShadow = false
+  return (recipe: Drink, cream: number) => {
+    icedCoffee.color.set(recipe.color)
+    milkLayer.color.set(recipe.base)
+    const ratio = recipe.layer / 54
+    const height = 0.424 * ratio
+    bottom.visible = height > 0
+    bottom.scale.y = height / 0.093
+    bottom.position.y = 0.039 + height / 2
+    top.scale.y = (0.424 - height) / 0.334
+    top.position.y = 0.463 - (0.424 - height) / 2
+    if (!foam) return
+    foam.visible = cream > 0
+    foam.scale.y = cream
+  }
 }
 export function kettle(p: Parent, pouring = false) {
   const k = group(p),

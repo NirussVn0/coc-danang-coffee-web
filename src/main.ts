@@ -45,7 +45,9 @@ let extra = false,
   stirs = 0
 let brewing: gsap.core.Tween | undefined, rotation: gsap.core.Tween | undefined
 let toastTimer = 0,
-  fireTimer = 0
+  fireTimer = 0,
+  bridgeReady = 0
+let flame: Animation | undefined
 const rotate = $('#rotate')
 let world: Awaited<ReturnType<typeof createWorld>> | undefined
 let progress = 0,
@@ -66,8 +68,7 @@ const view: View = {
   dx: 0,
   dy: 0,
   seconds: 0,
-  milk: drink.id !== 'den',
-  latte: drink.id === 'bac',
+  drink,
   cream: Number(drink.id === 'muoi'),
   lessIce: false,
   angle: 0,
@@ -86,18 +87,15 @@ function fallback() {
     poster.style.display = 'none'
     return
   }
-  const cup = view.river
-    ? 'river'
-    : view.latte
-      ? 'latte'
-      : view.cream
-        ? 'salt'
-        : view.milk
-          ? mixed
-            ? 'mixed'
-            : 'milk'
-          : 'black'
-  const shot = ['street', 'order', 'part' + step, cup][act]
+  const flavor = drink.shot
+  const topping = extra ? '-cream' : ''
+  const cup = flavor + (mixed && drink.layer ? '-mixed' : '') + topping
+  const shot = [
+    'street',
+    `order-${flavor}`,
+    `part${step}-${flavor}${step === 5 ? topping : ''}`,
+    view.river ? `river-${cup}` : cup,
+  ][act]
   const tall = portrait()
   place(
     poster,
@@ -149,6 +147,7 @@ function resetBrew() {
 }
 function assemble() {
   if (brewing || act !== 2 || step > 4) return
+  view.progress = stops[2]
   const target = step + 1
   const focus = document.activeElement === parts[step]
   if (step < 4) sound.effect(step === 2 ? 'pour' : 'steel')
@@ -186,8 +185,7 @@ function select(item: typeof drink) {
   hideHint()
   resetBrew()
   drink = item
-  view.milk = drink.id !== 'den'
-  view.latte = drink.id === 'bac'
+  view.drink = drink
   view.cream = Number(extra) + Number(drink.id === 'muoi')
   mixed = false
   view.mix = 0
@@ -232,18 +230,41 @@ function setRiver(on: boolean, refresh = true) {
   $('#view-river').setAttribute('aria-pressed', String(on))
   $('#view-river span').textContent = on ? 'Trở về với ly' : 'Ngắm cầu Rồng'
   $('#dragon').hidden = !on
-  if (!on) sky.classList.remove('firing')
+  if (on) bridgeReady = performance.now() + (view.reduced ? 0 : 800)
+  else {
+    clearTimeout(fireTimer)
+    flame?.cancel()
+    sky.classList.remove('firing')
+  }
   if (!refresh) return
   direction(progress)
   fallback()
   invalidate()
 }
 function fire() {
-  if (sky.classList.contains('firing')) return
+  if (!view.river || sky.classList.contains('firing')) return
   sky.classList.add('firing')
-  sound.effect('fire')
-  clearTimeout(fireTimer)
-  fireTimer = window.setTimeout(() => sky.classList.remove('firing'), 1100)
+  // Wait for the bridge to settle, including the automatic third-stir reveal.
+  fireTimer = window.setTimeout(
+    () => {
+      sound.effect('fire')
+      flame = $('.flame').animate(
+        view.reduced
+          ? [{ opacity: 1 }, { opacity: 1 }]
+          : [
+              { transform: 'scale(.03)', opacity: 0 },
+              { transform: 'scale(.8,.6)', opacity: 1, offset: 0.16 },
+              { transform: 'scale(1,1)', opacity: 1, offset: 0.36 },
+              { transform: 'scale(.92,.76)', opacity: 1, offset: 0.53 },
+              { transform: 'scale(1.04,.92)', opacity: 1, offset: 0.71 },
+              { transform: 'scale(.2,.12)', opacity: 0 },
+            ],
+        { duration: 1250, easing: 'ease-in-out' },
+      )
+      flame.onfinish = () => sky.classList.remove('firing')
+    },
+    Math.max(0, bridgeReady - performance.now()),
+  )
 }
 function navigate(n: number) {
   if (n < 0 || n > 3) return
@@ -296,13 +317,11 @@ function direction(p: number) {
   if (n !== act) setChapter(n)
   progress = p
   if (act !== 2 || step !== 4) {
-    view.progress = act === 2 ? stops[2] : act === 3 ? 1 : view.reduced ? stops[act] : progress
+    view.progress = view.reduced ? stops[act] : step === 5 || act < 2 ? p : stops[2]
   }
   const t = view.progress
   $('#stage time').textContent = (dusk ? '17:' : '05:') + String(30 + Math.round(t * 10))
-  const closeUp =
-    clamp(0, 1, Math.min((t - 0.044) * 13, (0.545 - t) * 13)) +
-    clamp(0, 1, Math.min((t - 0.506) * 20, (0.921 - t) * 25))
+  const closeUp = clamp(0, 1, (t - 0.044) / 0.1) * (1 - clamp(0, 1, (t - 0.63) / 0.33))
   stage.style.setProperty('--closer', String(Math.min(1, closeUp)))
   const distance = clamp(0, 1, (t - 0.455) * 10)
   shade.style.opacity = String(1 - 0.92 * closeUp)
@@ -332,6 +351,7 @@ function tick(now: number) {
     loaded &&
     moving &&
     act < 2 &&
+    (act === 0 || (drink.id === 'sua' && !extra)) &&
     !view.angle &&
     !view.reduced &&
     cache.draw(view.progress, canvas.clientWidth, canvas.clientHeight)
@@ -348,8 +368,7 @@ function tick(now: number) {
     !view.reduced &&
     (now < greetUntil || now - stirAt < 1510 || !!brewing || !!rotation?.isActive())
   const breathe = !world.software && !view.reduced && progress < 0.43
-  const slow = world.software && moving
-  const quality = slow || (action && world.software) || (moving && devicePixelRatio > 1.3)
+  const quality = (world.software && (moving || action)) || (moving && devicePixelRatio > 1.3)
   if (!moving && !action && resetIdle && breathe && elapsed < 1000 / 28) {
     invalidate()
     return
@@ -375,9 +394,14 @@ function tick(now: number) {
   canvas.style.opacity = '1'
   if (!loaded) {
     loaded = true
+    // Fade the still only once, not on every handoff from cached scroll frames.
     stage.dataset.ready = 'true'
     rotate.hidden = act === 1 || act === 2
-    fallback()
+    if (act === 0 && !view.reduced) {
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 })
+      const reveal = poster.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 })
+      reveal.onfinish = fallback
+    } else fallback()
   }
   resetIdle = !moving
   lastTime = now
@@ -394,6 +418,7 @@ function handleScroll(p: number) {
     scrollTo({ top: length() * stops[2], behavior: 'instant' })
     p = stops[2]
   }
+  if (Math.abs(p - progress) < 0.0001 && act !== -1) return
   if (view.reduced && active(p) === act) {
     progress = p
     return
@@ -575,6 +600,7 @@ function motionPreference() {
   $('#pause').title = paused ? 'Tiếp tục chuyển động' : 'Tạm dừng chuyển động'
   $('#pause').setAttribute('aria-label', $('#pause').title)
   if (view.reduced) {
+    flame?.finish()
     rotation?.kill()
     brewing?.progress(1)
   }
@@ -627,12 +653,17 @@ const hash = chapters.findIndex((a) => a.hash === location.hash)
 if (hash !== -1) scrollTo(0, length() * stops[Math.min(hash, 2)])
 handleScroll(clamp(0, 1, scrollY / length()))
 motionPreference()
-window.addEventListener('scroll', () => {
-  handleScroll(clamp(0, 1, scrollY / length()))
-}, { passive: true })
+window.addEventListener(
+  'scroll',
+  () => {
+    handleScroll(clamp(0, 1, scrollY / length()))
+  },
+  { passive: true },
+)
 if (new URLSearchParams(location.search).has('stats')) {
   Object.assign(window, {
     journeyStats: () => ({
+      cameraProgress: view.progress,
       ...world?.stats(),
       progress,
       act,
@@ -645,4 +676,5 @@ if (new URLSearchParams(location.search).has('stats')) {
     }),
   })
 }
-start()
+// Put the illustrated first frame on screen before creating the WebGL context.
+requestAnimationFrame(() => requestAnimationFrame(start))
